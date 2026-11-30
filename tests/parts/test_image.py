@@ -22,6 +22,7 @@ from ..unitutil.mock import (
 images_pptx_path = absjoin(test_file_dir, "with_images.pptx")
 
 test_image_path = absjoin(test_file_dir, "python-icon.jpeg")
+test_emf_path = absjoin(test_file_dir, "generic-icon.emf")
 test_eps_path = absjoin(test_file_dir, "cdw-logo.eps")
 new_image_path = absjoin(test_file_dir, "monty-truth.png")
 
@@ -125,6 +126,12 @@ class DescribeImage(object):
         image, expected_value = ext_fixture
         assert image.ext == expected_value
 
+    def it_distinguishes_emf_from_wmf(self):
+        image = Image.from_file(test_emf_path)
+        assert image._format == "EMF"
+        assert image.ext == "emf"
+        assert image.content_type == "image/x-emf"
+
     def it_knows_its_dpi(self, dpi_fixture):
         image, expected_value = dpi_fixture
         assert image.dpi == expected_value
@@ -155,6 +162,7 @@ class DescribeImage(object):
     @pytest.fixture(
         params=[
             ("BMP", "image/bmp"),
+            ("EMF", "image/x-emf"),
             ("GIF", "image/gif"),
             ("JPEG", "image/jpeg"),
             ("PNG", "image/png"),
@@ -186,6 +194,7 @@ class DescribeImage(object):
     @pytest.fixture(
         params=[
             ("BMP", "bmp"),
+            ("EMF", "emf"),
             ("GIF", "gif"),
             ("JPEG", "jpg"),
             ("PNG", "png"),

@@ -225,6 +225,7 @@ class Image(object):
         """
         ext_map = {
             "BMP": "bmp",
+            "EMF": "emf",
             "GIF": "gif",
             "JPEG": "jpg",
             "PNG": "png",
@@ -266,6 +267,10 @@ class Image(object):
         stream = io.BytesIO(self._blob)
         pil_image = PIL_Image.open(stream)  # pyright: ignore[reportUnknownMemberType]
         format = pil_image.format
+        # Pillow reports both WMF and EMF as "WMF"; EMF is distinguished by
+        # the " EMF" signature at offset 40 and uses a different MIME type.
+        if format == "WMF" and self._blob[40:44] == b" EMF":
+            format = "EMF"
         width_px, height_px = pil_image.size
         dpi = cast(
             "tuple[int, int] | None",
