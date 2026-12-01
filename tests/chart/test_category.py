@@ -42,6 +42,36 @@ class DescribeCategories(object):
         flattened_labels = categories.flattened_labels
         assert flattened_labels == expected_values
 
+    @pytest.mark.parametrize(
+        ("missing", "expected_labels"),
+        [
+            ((1, 2), ("SF", "", "", "Albany")),
+            ((0, 1, 2, 3), ("", "", "", "")),
+        ],
+    )
+    def it_preserves_blank_leaf_labels_in_hierarchical_categories(self, missing, expected_labels):
+        chart = parse_xml(snippet_seq("cat-labels")[1])
+        leaf_level = chart.cat.lvls[0]
+        for point in leaf_level.pt_lst:
+            if point.idx in missing:
+                leaf_level.remove(point)
+
+        categories = Categories(chart)
+        assert tuple(categories) == expected_labels
+        assert categories.flattened_labels == tuple(zip(("CA", "CA", "NY", "NY"), expected_labels))
+
+    def it_flattens_explicit_categories_when_the_cache_omits_the_count(self):
+        chart = parse_xml(snippet_seq("cat-labels")[1])
+        count = chart.xpath(".//c:ptCount")[0]
+        count.getparent().remove(count)
+
+        assert Categories(chart).flattened_labels == (
+            ("CA", "SF"),
+            ("CA", "LA"),
+            ("NY", "NY"),
+            ("NY", "Albany"),
+        )
+
     def it_provides_access_to_its_levels(self, levels_fixture):
         categories, CategoryLevel_, calls, expected_levels = levels_fixture
         levels = categories.levels

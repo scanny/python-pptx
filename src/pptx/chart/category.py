@@ -104,8 +104,11 @@ class Categories(Sequence):
         levels = self.levels
         if not levels:
             return
-        leaf_level, remaining_levels = levels[0], levels[1:]
-        for category in leaf_level:
+        remaining_levels = levels[1:]
+        # Match each parent to its leaf slots, including the empty ones. Without
+        # a parent level or a point count, use the explicit leaf points.
+        leaves = self if remaining_levels and len(self) else levels[0]
+        for category in leaves:
             yield self._parentage((category,), remaining_levels)
 
     def _parentage(self, categories, levels):

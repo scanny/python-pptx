@@ -58,9 +58,8 @@ class BaseChartElement(BaseOxmlElement):
         Only those in the first ``<c:lvl>`` element are included in the case
         of multi-level categories.
         """
-        cat_pts = self.xpath("./c:ser[1]/c:cat//c:lvl[1]/c:pt")
-        if not cat_pts:
-            cat_pts = self.xpath("./c:ser[1]/c:cat//c:pt")
+        leaf_levels = self.xpath("./c:ser[1]/c:cat//c:lvl[1]")
+        cat_pts = leaf_levels[0].pt_lst if leaf_levels else self.xpath("./c:ser[1]/c:cat//c:pt")
 
         cat_pt_dict = dict((pt.idx, pt) for pt in cat_pts)
 
