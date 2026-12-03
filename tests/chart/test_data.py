@@ -145,6 +145,17 @@ class DescribeCategoryChartData(object):
         Categories_.assert_called_once_with()
         assert categories is categories_
 
+    @pytest.mark.parametrize(
+        "label, number_format", ((date(2025, 4, 1), "yyyy-mm"), (12.5, "0.00"))
+    )
+    def it_keeps_the_category_number_format_set_before_the_first_label(self, label, number_format):
+        chart_data = CategoryChartData()
+        chart_data.categories.number_format = number_format
+
+        chart_data.add_category(label)
+
+        assert chart_data.categories.number_format == number_format
+
     def it_can_add_a_category(self, add_cat_fixture):
         chart_data, name, categories_, category_ = add_cat_fixture
         category = chart_data.add_category(name)

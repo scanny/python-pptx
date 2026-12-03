@@ -304,7 +304,7 @@ class CategoryChartData(_BaseChartData):
         Creating a chart from chart data having date categories will cause the chart to
         have a |DateAxis| for its category axis.
         """
-        if not getattr(self, "_categories", False):
+        if not hasattr(self, "_categories"):
             self._categories = Categories()
         return self._categories
 
