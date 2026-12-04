@@ -217,6 +217,9 @@ class _MediaParts(object):
         ("file").
         """
         for media_part in self:
+            # ---skip unknown/unsupported media types, like WAV---
+            if not hasattr(media_part, "sha1"):
+                continue
             if media_part.sha1 == sha1:
                 return media_part
         return None

@@ -5,10 +5,14 @@
 from __future__ import annotations
 
 import os
+import wave
+from io import BytesIO
+from pathlib import Path
 
 import pytest
 
 import pptx
+from pptx import Presentation
 from pptx.media import Video
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.opc.package import Part, _Relationship
@@ -42,6 +46,44 @@ class DescribePackage(object):
         media_part = package.get_or_add_media_part(media)
         package._media_parts.get_or_add_media_part.assert_called_once_with(media)
         assert media_part is media_part_
+
+    def it_adds_and_reuses_a_movie_after_reopening_a_deck_with_wav_media(self, tmp_path: Path):
+        wav_file = tmp_path / "silence.wav"
+        with wave.open(str(wav_file), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(8000)
+            wav.writeframes(bytes(1600))
+
+        fixtures = Path(__file__).resolve().parents[1] / "features" / "steps" / "test_files"
+        movie_file = fixtures / "just-two-mice.mp4"
+        prs = Presentation()
+        blank_layout = prs.slide_layouts[6]
+        audio_slide = prs.slides.add_slide(blank_layout)
+        prs.slides.add_slide(blank_layout)
+        prs.slides.add_slide(blank_layout)
+        audio_slide.shapes.add_movie(str(wav_file), 0, 0, 914400, 914400, mime_type="audio/x-wav")
+        original = BytesIO()
+        prs.save(original)
+
+        prs = Presentation(original)
+        prs.slides[1].shapes.add_movie(str(movie_file), 0, 0, 914400, 914400, mime_type="video/mp4")
+        with_movie = BytesIO()
+        prs.save(with_movie)
+
+        prs = Presentation(with_movie)
+        prs.slides[2].shapes.add_movie(str(movie_file), 0, 0, 914400, 914400, mime_type="video/mp4")
+        with_reused_movie = BytesIO()
+        prs.save(with_reused_movie)
+
+        audio_slide, first_video_slide, second_video_slide = Presentation(with_reused_movie).slides
+        audio_part = audio_slide.part.part_related_by(RT.MEDIA)
+        assert audio_part.content_type == "audio/x-wav"
+        assert audio_part.blob == wav_file.read_bytes()
+        first_video_part = first_video_slide.part.part_related_by(RT.MEDIA)
+        second_video_part = second_video_slide.part.part_related_by(RT.MEDIA)
+        assert first_video_part is second_video_part
+        assert first_video_part.blob == movie_file.read_bytes()
 
     def it_knows_the_next_available_image_partname(self, next_fixture):
         package, ext, expected_value = next_fixture
