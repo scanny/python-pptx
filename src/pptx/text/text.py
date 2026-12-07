@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterator, cast
 
+from pptx.dml.color import ColorFormat, RGBColor
 from pptx.dml.fill import FillFormat
 from pptx.enum.dml import MSO_FILL
 from pptx.enum.lang import MSO_LANGUAGE_ID
 from pptx.enum.text import MSO_AUTO_SIZE, MSO_UNDERLINE, MSO_VERTICAL_ANCHOR
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls
 from pptx.oxml.simpletypes import ST_TextWrappingType
 from pptx.shapes import Subshape
 from pptx.text.fonts import FontFiles
@@ -16,7 +19,6 @@ from pptx.text.layout import TextFitter
 from pptx.util import Centipoints, Emu, Length, Pt, lazyproperty
 
 if TYPE_CHECKING:
-    from pptx.dml.color import ColorFormat
     from pptx.enum.text import (
         MSO_TEXT_UNDERLINE_TYPE,
         MSO_VERTICAL_ANCHOR,
@@ -304,10 +306,17 @@ class Font(object):
 
     @lazyproperty
     def color(self) -> ColorFormat:
-        """The |ColorFormat| instance that provides access to the color settings for this font."""
-        if self.fill.type != MSO_FILL.SOLID:
-            self.fill.solid()
-        return self.fill.fore_color
+        """The |ColorFormat| instance that provides access to the color settings for this font.
+
+        Accessing this property does not modify the underlying XML. The
+        ``<a:solidFill/>`` element is created only when a color value is
+        actually assigned, e.g. ``font.color.rgb = RGBColor(...)``. This
+        preserves theme color inheritance for runs that have no explicit
+        fill (python-pptx #1111).
+        """
+        if self.fill.type == MSO_FILL.SOLID:
+            return self.fill.fore_color
+        return _LazyFontColorFormat.for_font(self._rPr)
 
     @lazyproperty
     def fill(self) -> FillFormat:
@@ -420,6 +429,57 @@ class Font(object):
         elif value is False:
             value = MSO_UNDERLINE.NONE
         self._element.u = value
+
+
+class _LazyFontColorFormat(ColorFormat):
+    """A |ColorFormat| for a run with no explicit fill.
+
+    Behaves exactly like the |ColorFormat| of an empty ``<a:solidFill/>``
+    element for reads (``.type`` is |None|, ``.rgb`` raises |AttributeError|),
+    but does not insert ``<a:solidFill/>`` into the run properties until a
+    color value is assigned. This keeps read-only access such as
+    ``run.font.color.rgb`` from breaking theme color inheritance
+    (python-pptx #1111).
+    """
+
+    @classmethod
+    def for_font(cls, rPr):
+        """Return a lazy color format bound to run properties *rPr*."""
+        detached_solidFill = parse_xml("<a:solidFill %s/>" % nsdecls("a"))
+        color_format = cls.from_colorchoice_parent(detached_solidFill)
+        color_format._rPr = rPr
+        return color_format
+
+    def _ensure_solid_fill(self):
+        """Insert ``<a:solidFill/>`` into the run properties, once only."""
+        if self._rPr is None:
+            return
+        solidFill = self._rPr.get_or_change_to_solidFill()
+        self._xFill = solidFill
+        self._color = ColorFormat.from_colorchoice_parent(solidFill)._color
+        self._rPr = None
+
+    @ColorFormat.brightness.setter
+    def brightness(self, value):
+        # Validate first: a rejected value must not mutate the XML either.
+        # (Brightness cannot be set until a color exists, so this always
+        # raises while the format is still lazy, exactly as before.)
+        self._validate_brightness_value(value)
+        self._ensure_solid_fill()
+        ColorFormat.brightness.fset(self, value)
+
+    @ColorFormat.rgb.setter
+    def rgb(self, rgb):
+        # Validate first: a rejected value must not mutate the XML either.
+        if not isinstance(rgb, RGBColor):
+            raise ValueError("assigned value must be type RGBColor")
+        self._ensure_solid_fill()
+        ColorFormat.rgb.fset(self, rgb)
+
+    @ColorFormat.theme_color.setter
+    def theme_color(self, mso_theme_color_idx):
+        self._ensure_solid_fill()
+        ColorFormat.theme_color.fset(self, mso_theme_color_idx)
 
 
 class _Hyperlink(Subshape):
