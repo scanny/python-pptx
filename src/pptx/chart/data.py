@@ -592,7 +592,7 @@ class Category(object):
         """
         label = self._label
         if isinstance(label, (datetime.date, datetime.datetime)):
-            return "%.1f" % self._excel_date_number(date_1904)
+            return str(float(self._excel_date_number(date_1904)))
         return str(self._label)
 
     @property
@@ -604,9 +604,8 @@ class Category(object):
 
     def _excel_date_number(self, date_1904):
         """
-        Return an integer representing the date label of this category as the
-        number of days since January 1, 1900 (or 1904 if date_1904 is
-        |True|).
+        Return the Excel serial date, including any fractional day for a
+        datetime label.
         """
         date, label = datetime.date, self._label
         # -- get date from label in type-independent-ish way
@@ -618,6 +617,10 @@ class Category(object):
         # -- adjust for Excel mistaking 1900 for a leap year --
         if not date_1904 and excel_day_number > 59:
             excel_day_number += 1
+
+        if isinstance(label, datetime.datetime):
+            midnight = label.replace(hour=0, minute=0, second=0, microsecond=0)
+            excel_day_number += (label - midnight) / datetime.timedelta(days=1)
 
         return excel_day_number
 

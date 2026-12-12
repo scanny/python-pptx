@@ -576,6 +576,9 @@ class DescribeCategory(object):
     @pytest.fixture(
         params=[
             (date(2016, 12, 23), False, "42727.0"),
+            (datetime(2016, 12, 23, 9), False, "42727.375"),
+            (datetime(1900, 2, 28, 18), False, "59.75"),
+            (datetime(1904, 1, 1, 1, 30), True, "0.0625"),
             (42.24, False, "42.24"),
             (42, False, "42"),
             ("foobar", False, "foobar"),
