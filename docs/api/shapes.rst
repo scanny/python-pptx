@@ -99,7 +99,31 @@ The following properties and methods are defined for Connector shapes:
 -------------------------
 
 The following properties and methods are defined for FreeformBuilder objects.
-A freeform builder is used to create a shape with custom geometry:
+A freeform builder is used to create a shape with custom geometry.
+
+Use the same local origin for both the starting point and each endpoint in
+``add_line_segments()``. The endpoints are coordinates, not offsets from
+the starting point or from the previous vertex. Local coordinates round to
+integers before scaling; passing fractional inch values as local coordinates
+with ``scale=Inches(1)`` therefore loses the fractions.
+
+To draw at known slide positions, convert each position to EMUs with
+``Inches()`` and leave the default scale and origin unchanged::
+
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    points_in_inches = [(1.25, 1.5), (3, 1.5), (2.75, 2.75), (1.5, 2.75)]
+    vertices = [(Inches(x), Inches(y)) for x, y in points_in_inches]
+    builder = slide.shapes.build_freeform(*vertices[0])
+    builder.add_line_segments(vertices[1:])
+    shape = builder.convert_to_shape()
+
+For reusable geometry on an integer grid instead, choose a scale such as
+``Inches(0.25)`` per grid unit and pass the grid's slide position to
+``convert_to_shape(origin_x=..., origin_y=...)``.
 
 .. autoclass:: pptx.shapes.freeform.FreeformBuilder()
    :exclude-members: new, shape_offset_x, shape_offset_y
