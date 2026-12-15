@@ -172,6 +172,13 @@ is::
 
 .. image:: /_static/img/chart-04.png
 
+The available label positions depend on the chart type. In a
+`reported PowerPoint for the web case <https://github.com/scanny/python-pptx/issues/1134>`_,
+a clustered bar chart with ``XL_LABEL_POSITION.RIGHT`` failed to open.
+``XL_LABEL_POSITION.OUTSIDE_END`` opened in the same case and places the
+labels beyond the ends of the bars. To omit the explicit position from the
+chart file, assign ``None`` to ``data_labels.position``.
+
 Here we needed to access a Plot object to gain access to the data labels.
 A plot is like a sub-chart, containing one or more series and drawn as
 a particular chart type, like column or line. This distinction is needed for
