@@ -188,10 +188,32 @@ class _ZipPkgReader(_PhysPkgReader):
             raise KeyError("no member '%s' in package" % pack_uri)
         return self._blobs[pack_uri]
 
+    # --- decompression-bomb guards: reject packages that expand far beyond their
+    # --- on-disk size before any member is read into memory.
+    _MAX_UNCOMPRESSED_BYTES = 1 << 30  # 1 GiB total across all members
+    _MAX_COMPRESSION_RATIO = 100  # per-member uncompressed:compressed ceiling
+
     @lazyproperty
     def _blobs(self) -> dict[PackURI, bytes]:
         """dict mapping partname to package part binaries."""
         with zipfile.ZipFile(self._pkg_file, "r") as z:
+            total = 0
+            for info in z.infolist():
+                if (
+                    info.compress_size > 0
+                    and info.file_size / info.compress_size > self._MAX_COMPRESSION_RATIO
+                ):
+                    raise PackageNotFoundError(
+                        "package member '%s' has an abnormal compression ratio "
+                        "(%d:1); refusing to decompress"
+                        % (info.filename, info.file_size // info.compress_size)
+                    )
+                total += info.file_size
+                if total > self._MAX_UNCOMPRESSED_BYTES:
+                    raise PackageNotFoundError(
+                        "package expands to more than %d bytes when decompressed; "
+                        "refusing to load" % self._MAX_UNCOMPRESSED_BYTES
+                    )
             return {PackURI("/%s" % name): z.read(name) for name in z.namelist()}
 
 
