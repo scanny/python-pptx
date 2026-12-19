@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.oxml import parse_xml
@@ -129,7 +129,13 @@ class _BaseSeriesXmlWriter(object):
             "{pt_xml}"
             "              </c:numCache>\n"
             "            </c:numRef>\n"
-        ).format(**{"wksht_ref": wksht_ref, "number_format": number_format, "pt_xml": pt_xml})
+        ).format(
+            **{
+                "wksht_ref": wksht_ref,
+                "number_format": escape(str(number_format)),
+                "pt_xml": pt_xml,
+            }
+        )
 
     def pt_xml(self, values):
         """
@@ -377,7 +383,7 @@ class _AreaChartXmlWriter(_BaseChartXmlWriter):
                 "        </c:scaling>\n"
                 '        <c:delete val="0"/>\n'
                 '        <c:axPos val="b"/>\n'
-                '        <c:numFmt formatCode="{nf}" sourceLinked="1"/>\n'
+                '        <c:numFmt formatCode={nf} sourceLinked="1"/>\n'
                 '        <c:majorTickMark val="out"/>\n'
                 '        <c:minorTickMark val="none"/>\n'
                 '        <c:tickLblPos val="nextTo"/>\n'
@@ -387,7 +393,7 @@ class _AreaChartXmlWriter(_BaseChartXmlWriter):
                 '        <c:lblOffset val="100"/>\n'
                 '        <c:baseTimeUnit val="days"/>\n'
                 "      </c:dateAx>\n"
-            ).format(**{"nf": categories.number_format})
+            ).format(**{"nf": quoteattr(str(categories.number_format))})
 
         return (
             "      <c:catAx>\n"
@@ -542,7 +548,7 @@ class _BarChartXmlWriter(_BaseChartXmlWriter):
                 "        </c:scaling>\n"
                 '        <c:delete val="0"/>\n'
                 '        <c:axPos val="{cat_ax_pos}"/>\n'
-                '        <c:numFmt formatCode="{nf}" sourceLinked="1"/>\n'
+                '        <c:numFmt formatCode={nf} sourceLinked="1"/>\n'
                 '        <c:majorTickMark val="out"/>\n'
                 '        <c:minorTickMark val="none"/>\n'
                 '        <c:tickLblPos val="nextTo"/>\n'
@@ -552,7 +558,9 @@ class _BarChartXmlWriter(_BaseChartXmlWriter):
                 '        <c:lblOffset val="100"/>\n'
                 '        <c:baseTimeUnit val="days"/>\n'
                 "      </c:dateAx>\n"
-            ).format(**{"cat_ax_pos": self._cat_ax_pos, "nf": categories.number_format})
+            ).format(
+                **{"cat_ax_pos": self._cat_ax_pos, "nf": quoteattr(str(categories.number_format))}
+            )
 
         return (
             "      <c:catAx>\n"
@@ -809,7 +817,7 @@ class _LineChartXmlWriter(_BaseChartXmlWriter):
                 "        </c:scaling>\n"
                 '        <c:delete val="0"/>\n'
                 '        <c:axPos val="b"/>\n'
-                '        <c:numFmt formatCode="{nf}" sourceLinked="1"/>\n'
+                '        <c:numFmt formatCode={nf} sourceLinked="1"/>\n'
                 '        <c:majorTickMark val="out"/>\n'
                 '        <c:minorTickMark val="none"/>\n'
                 '        <c:tickLblPos val="nextTo"/>\n'
@@ -819,7 +827,7 @@ class _LineChartXmlWriter(_BaseChartXmlWriter):
                 '        <c:lblOffset val="100"/>\n'
                 '        <c:baseTimeUnit val="days"/>\n'
                 "      </c:dateAx>\n"
-            ).format(**{"nf": categories.number_format})
+            ).format(**{"nf": quoteattr(str(categories.number_format))})
 
         return (
             "      <c:catAx>\n"
@@ -1379,7 +1387,7 @@ class _CategorySeriesXmlWriter(_BaseSeriesXmlWriter):
                 self._numRef_cat_tmpl.format(
                     **{
                         "wksht_ref": self._series.categories_ref,
-                        "number_format": categories.number_format,
+                        "number_format": escape(str(categories.number_format)),
                         "cat_count": categories.leaf_count,
                         "cat_pt_xml": self._cat_num_pt_xml,
                         "nsdecls": " %s" % nsdecls("c"),
@@ -1422,7 +1430,7 @@ class _CategorySeriesXmlWriter(_BaseSeriesXmlWriter):
             return self._numRef_cat_tmpl.format(
                 **{
                     "wksht_ref": self._series.categories_ref,
-                    "number_format": categories.number_format,
+                    "number_format": escape(str(categories.number_format)),
                     "cat_count": categories.leaf_count,
                     "cat_pt_xml": self._cat_num_pt_xml,
                     "nsdecls": "",
@@ -1457,7 +1465,7 @@ class _CategorySeriesXmlWriter(_BaseSeriesXmlWriter):
             **{
                 "nsdecls": " %s" % nsdecls("c"),
                 "values_ref": self._series.values_ref,
-                "number_format": self._series.number_format,
+                "number_format": escape(str(self._series.number_format)),
                 "val_count": len(self._series),
                 "val_pt_xml": self._val_pt_xml,
             }
@@ -1475,7 +1483,7 @@ class _CategorySeriesXmlWriter(_BaseSeriesXmlWriter):
             **{
                 "nsdecls": "",
                 "values_ref": self._series.values_ref,
-                "number_format": self._series.number_format,
+                "number_format": escape(str(self._series.number_format)),
                 "val_count": len(self._series),
                 "val_pt_xml": self._val_pt_xml,
             }
