@@ -31,6 +31,24 @@ class DescribeMarker(object):
         marker.style = value
         assert marker._element.xml == expected_xml
 
+    @pytest.mark.parametrize(
+        ("cxml", "attribute", "value"),
+        [
+            ("c:ser/c:marker/c:size{val=24}", "size", 73),
+            ("c:dPt/c:marker/c:symbol{val=circle}", "style", 999),
+            ("c:dPt", "size", 1),
+            ("c:ser", "style", 999),
+        ],
+    )
+    def it_leaves_marker_xml_intact_on_invalid_assignment(self, cxml, attribute, value):
+        marker = Marker(element(cxml))
+        original_xml = marker._element.xml
+
+        with pytest.raises(ValueError):
+            setattr(marker, attribute, value)
+
+        assert marker._element.xml == original_xml
+
     def it_provides_access_to_its_format(self, format_fixture):
         marker, ChartFormat_, _element, chart_format_, expected_xml = format_fixture
         chart_format = marker.format
