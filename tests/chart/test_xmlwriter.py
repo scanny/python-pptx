@@ -46,6 +46,38 @@ from ..unitutil.mock import call, class_mock, instance_mock, method_mock
 
 
 class DescribeChartXmlWriter(object):
+    @pytest.mark.parametrize(
+        "chart_type", [XL_CHART_TYPE.AREA, XL_CHART_TYPE.BAR_CLUSTERED, XL_CHART_TYPE.LINE]
+    )
+    def it_preserves_quoted_date_formats_in_axis_and_category_cache(self, chart_type):
+        data = CategoryChartData()
+        data.categories = [date(2025, 1, 1)]
+        data.categories.number_format = 'yyyy "Q&A"'
+        data.add_series("Sales", [1])
+
+        chart = parse_xml(data.xml_bytes(chart_type))
+
+        assert chart.xpath("//c:dateAx/c:numFmt/@formatCode") == ['yyyy "Q&A"']
+        assert chart.xpath("//c:cat//c:formatCode/text()") == ['yyyy "Q&A"']
+
+    def it_preserves_conditional_series_formats_in_the_cache(self):
+        data = CategoryChartData()
+        data.categories = ["North"]
+        data.add_series("Sales", [1], number_format="[<10]0.00;0")
+
+        chart = parse_xml(data.xml_bytes(XL_CHART_TYPE.COLUMN_CLUSTERED))
+
+        assert chart.xpath("//c:val//c:formatCode/text()") == ["[<10]0.00;0"]
+
+    def it_preserves_literal_ampersands_in_scatter_formats(self):
+        data = XyChartData()
+        series = data.add_series("Sales", number_format='0 "R&D"')
+        series.add_data_point(1, 2)
+
+        chart = parse_xml(data.xml_bytes(XL_CHART_TYPE.XY_SCATTER))
+
+        assert chart.xpath("//c:yVal//c:formatCode/text()") == ['0 "R&D"']
+
     def it_contructs_an_xml_writer_for_a_chart_type(self, call_fixture):
         chart_type, series_seq_, XmlWriterClass_, xml_writer_ = call_fixture
         xml_writer = ChartXmlWriter(chart_type, series_seq_)
