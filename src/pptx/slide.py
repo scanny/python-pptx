@@ -179,7 +179,7 @@ class Slide(_BaseSlide):
     part: SlidePart  # pyright: ignore[reportIncompatibleMethodOverride]
 
     @property
-    def follow_master_background(self):
+    def follow_master_background(self) -> bool:
         """|True| if this slide inherits the slide master background.
 
         Assigning |False| causes background inheritance from the master to be
@@ -191,6 +191,13 @@ class Slide(_BaseSlide):
         deleted and inheritance from the master restored.
         """
         return self._element.bg is None
+
+    @follow_master_background.setter
+    def follow_master_background(self, value: bool) -> None:
+        if value:
+            self.background._remove_background()
+        elif self._element.bg is None:
+            self._element.cSld.get_or_add_bgPr()
 
     @property
     def has_notes_slide(self) -> bool:
@@ -467,9 +474,10 @@ class _Background(ElementProxy):
     def __init__(self, cSld: CT_CommonSlideData):
         super(_Background, self).__init__(cSld)
         self._cSld = cSld
+        self._fill: FillFormat | None = None
 
-    @lazyproperty
-    def fill(self):
+    @property
+    def fill(self) -> FillFormat:
         """|FillFormat| instance for this background.
 
         This |FillFormat| object is used to interrogate or specify the fill
@@ -494,5 +502,11 @@ class _Background(ElementProxy):
         If the background is already a fill, then accessing this property
         makes no changes to the current background.
         """
-        bgPr = self._cSld.get_or_add_bgPr()
-        return FillFormat.from_fill_parent(bgPr)
+        if self._fill is None:
+            self._fill = FillFormat.from_fill_parent(self._cSld.get_or_add_bgPr())
+        return self._fill
+
+    def _remove_background(self) -> None:
+        """Remove the explicit background and discard its cached fill."""
+        self._cSld._remove_bg()
+        self._fill = None

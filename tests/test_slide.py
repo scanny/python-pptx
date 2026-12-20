@@ -314,6 +314,40 @@ class DescribeSlide(object):
         follows = slide.follow_master_background
         assert follows is expected_value
 
+    @pytest.mark.parametrize(
+        ("before", "follow", "after"),
+        [
+            ("", False, "p:bg/p:bgPr/(a:noFill,a:effectLst)"),
+            ("p:bg/p:bgPr/a:solidFill", False, "p:bg/p:bgPr/a:solidFill"),
+            ("p:bg/p:bgRef", False, "p:bg/p:bgRef"),
+            ("p:bg/p:bgPr/a:solidFill", True, ""),
+            ("p:bg/p:bgRef", True, ""),
+            ("", True, ""),
+        ],
+    )
+    def it_can_change_whether_it_follows_the_master_background(self, before, follow, after):
+        def slide_xml(bg):
+            shapes = "p:spTree/p:grpSpPr/a:xfrm"
+            return f"p:sld/p:cSld/({bg},{shapes})" if bg else f"p:sld/p:cSld/{shapes}"
+
+        slide = Slide(element(slide_xml(before)), None)
+
+        slide.follow_master_background = follow
+
+        assert slide.follow_master_background is follow
+        assert slide.element.xml == xml(slide_xml(after))
+
+    def it_can_customize_the_background_again_after_restoring_inheritance(self):
+        slide = Slide(element("p:sld/p:cSld"), None)
+        background = slide.background
+        background.fill.solid()
+
+        slide.follow_master_background = True
+        assert slide.follow_master_background is True
+        background.fill.solid()
+
+        assert slide.element.xpath("p:cSld/p:bg/p:bgPr/a:solidFill")
+
     def it_knows_whether_it_has_a_notes_slide(self, has_notes_slide_fixture):
         slide, expected_value = has_notes_slide_fixture
         assert slide.has_notes_slide is expected_value
