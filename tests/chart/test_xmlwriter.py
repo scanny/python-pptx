@@ -45,6 +45,36 @@ from ..unitutil.file import snippet_seq, snippet_text
 from ..unitutil.mock import call, class_mock, instance_mock, method_mock
 
 
+@pytest.mark.parametrize(
+    "chart_type, data_kind",
+    [
+        (XL_CHART_TYPE.AREA, "category"),
+        (XL_CHART_TYPE.COLUMN_CLUSTERED, "category"),
+        (XL_CHART_TYPE.LINE, "date"),
+        (XL_CHART_TYPE.RADAR, "category"),
+        (XL_CHART_TYPE.XY_SCATTER, "xy"),
+        (XL_CHART_TYPE.BUBBLE, "bubble"),
+    ],
+)
+def test_chart_axis_ids_are_unsigned(chart_type, data_kind):
+    if data_kind == "xy":
+        chart_data = make_xy_chart_data(1, 2)
+    elif data_kind == "bubble":
+        chart_data = make_bubble_chart_data(1, 2)
+    else:
+        chart_data = make_category_chart_data(2, date if data_kind == "date" else str, 1)
+
+    chart = parse_xml(chart_data.xml_bytes(chart_type))
+    axis_ids = chart.xpath(".//c:axId/@val")
+    cross_axis_ids = chart.xpath(".//c:crossAx/@val")
+    defined_ids = chart.xpath(
+        ".//c:catAx/c:axId/@val | .//c:dateAx/c:axId/@val | .//c:valAx/c:axId/@val"
+    )
+    assert axis_ids and cross_axis_ids
+    assert all(0 <= int(axis_id) <= 2**32 - 1 for axis_id in axis_ids + cross_axis_ids)
+    assert set(axis_ids + cross_axis_ids) <= set(defined_ids)
+
+
 class DescribeChartXmlWriter(object):
     def it_contructs_an_xml_writer_for_a_chart_type(self, call_fixture):
         chart_type, series_seq_, XmlWriterClass_, xml_writer_ = call_fixture
