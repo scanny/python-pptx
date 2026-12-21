@@ -475,8 +475,6 @@ INSERT INTO "adjustment_values" VALUES('upArrowCallout',3,'adj3',25000);
 INSERT INTO "adjustment_values" VALUES('upArrowCallout',4,'adj4',64977);
 INSERT INTO "adjustment_values" VALUES('upDownArrow',1,'adj1',50000);
 INSERT INTO "adjustment_values" VALUES('upDownArrow',2,'adj2',50000);
-INSERT INTO "adjustment_values" VALUES('upDownArrow',1,'adj1',50000);
-INSERT INTO "adjustment_values" VALUES('upDownArrow',2,'adj2',50000);
 INSERT INTO "adjustment_values" VALUES('upDownArrowCallout',1,'adj1',25000);
 INSERT INTO "adjustment_values" VALUES('upDownArrowCallout',2,'adj2',25000);
 INSERT INTO "adjustment_values" VALUES('upDownArrowCallout',3,'adj3',25000);

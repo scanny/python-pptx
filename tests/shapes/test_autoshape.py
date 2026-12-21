@@ -152,6 +152,17 @@ class DescribeAdjustmentCollection(object):
         with pytest.raises(ValueError):
             adjustments[0] = "1.0"
 
+    def it_writes_each_up_down_arrow_guide_once(self):
+        prstGeom = cast(CT_PresetGeometry2D, element("a:prstGeom{prst=upDownArrow}/a:avLst"))
+        adjustments = AdjustmentCollection(prstGeom)
+
+        adjustments[1] = 0.25
+
+        assert [(gd.name, gd.fmla) for gd in prstGeom.gd_lst] == [
+            ("adj1", "val 50000"),
+            ("adj2", "val 25000"),
+        ]
+
     def it_writes_adj_vals_to_xml_on_assignment(self, adjustments_with_prstGeom_):
         adjs, guides = adjustments_with_prstGeom_
         adjs[0] = 0.999
