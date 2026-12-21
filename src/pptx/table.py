@@ -187,6 +187,11 @@ class _Cell(Subshape):
             return True
         return self._tc is not other._tc
 
+    @property
+    def col_idx(self) -> int:
+        """Zero-based column index of this cell in the table grid."""
+        return self._tc.col_idx
+
     @lazyproperty
     def fill(self) -> FillFormat:
         """|FillFormat| instance for this cell.
@@ -286,6 +291,11 @@ class _Cell(Subshape):
             tc.hMerge = True
         for tc in tc_range.iter_except_top_row_tcs():
             tc.vMerge = True
+
+    @property
+    def row_idx(self) -> int:
+        """Zero-based row index of this cell in the table grid."""
+        return self._tc.row_idx
 
     @property
     def span_height(self) -> int:

@@ -207,6 +207,20 @@ class Describe_Cell(object):
         assert cell == cell_with_same_tc
         assert cell != cell_with_other_tc
 
+    def it_reports_its_grid_position_even_when_merged(self):
+        table = Table(CT_Table.new_tbl(3, 4, 400, 300), None)
+        origin = table.cell(1, 2)
+        spanned = table.cell(2, 3)
+
+        assert (origin.row_idx, origin.col_idx) == (1, 2)
+        origin.merge(spanned)
+
+        assert (origin.row_idx, origin.col_idx) == (1, 2)
+        assert (spanned.row_idx, spanned.col_idx) == (2, 3)
+        assert [(c.row_idx, c.col_idx) for c in table.iter_cells()] == [
+            (row, col) for row in range(3) for col in range(4)
+        ]
+
     def it_has_a_fill(self, fill_fixture):
         cell = fill_fixture
         assert isinstance(cell.fill, FillFormat)
