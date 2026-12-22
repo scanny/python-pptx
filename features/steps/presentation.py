@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from behave import given, then, when
 from behave.runner import Context
 from helpers import saved_pptx_path, test_file, test_pptx
+from PIL import Image
 
 from pptx import Presentation
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -46,6 +47,30 @@ def given_a_presentation_having_no_notes_master(context: Context):
 @given("a presentation with an image/jpg MIME-type")
 def given_prs_with_image_jpg_MIME_type(context):
     context.prs = Presentation(test_pptx("test-image-jpg-mime"))
+
+
+@given("a presentation with an embedded TIFF declared as {content_type}")
+def given_prs_with_embedded_tiff(context: Context, content_type: str):
+    image_file = io.BytesIO()
+    Image.new("RGB", (2, 3)).save(image_file, format="TIFF")
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slide.shapes.add_picture(image_file, 0, 0)
+    original = io.BytesIO()
+    prs.save(original)
+
+    package = io.BytesIO()
+    with zipfile.ZipFile(original) as source, zipfile.ZipFile(package, "w") as target:
+        for name in source.namelist():
+            data = source.read(name)
+            if name == "[Content_Types].xml":
+                data = data.replace(
+                    b'ContentType="image/tiff"', f'ContentType="{content_type}"'.encode("ascii")
+                )
+            target.writestr(name, data)
+
+    context.prs = Presentation(package)
+    context.tiff_blob = image_file.getvalue()
 
 
 @given("a presentation with external relationships")
@@ -208,6 +233,13 @@ def then_I_can_access_the_JPEG_image(context):
         picture.image
     except AttributeError:
         raise AssertionError("JPEG image not recognized")
+
+
+@then("the extracted picture matches the original TIFF")
+def then_tiff_image_matches_original(context: Context):
+    prs = cast("presentation.Presentation", context.prs)
+    picture = cast("Picture", prs.slides[0].shapes[0])
+    assert picture.image.blob == context.tiff_blob
 
 
 @then("the slide height matches the new value")

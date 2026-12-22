@@ -37,3 +37,12 @@ Feature: Round-trip a presentation
   Scenario: Load presentation with invalid image/jpg MIME-type
      Given a presentation with an image/jpg MIME-type
       Then I can access the JPEG image
+
+  Scenario Outline: Load a TIFF with its declared MIME type
+     Given a presentation with an embedded TIFF declared as <content_type>
+      Then the extracted picture matches the original TIFF
+
+    Examples:
+      | content_type |
+      | image/tiff   |
+      | image/tif    |
