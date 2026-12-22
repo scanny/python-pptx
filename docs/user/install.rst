@@ -7,19 +7,22 @@ Installing
 
     pip install python-pptx
 
+Note that the PyPI distribution is named ``python-pptx``, but the package
+you import is named ``pptx``. For example::
+
+    from pptx import Presentation
+
 |pp| depends on the ``lxml`` package and ``Pillow``, the modern version of
 the Python Imaging Library (``PIL``). The charting features depend on
-``XlsxWriter``. Both ``pip`` and ``easy_install`` will take care of
-satisfying these dependencies for you, but if you use the ``setup.py``
-installation method you will need to install the dependencies yourself.
+``XlsxWriter``. ``pip`` takes care of satisfying these dependencies for
+you.
 
-Currently |pp| requires Python 2.7 or 3.3 or later. The tests are run against 2.7 and
-3.8 on Travis CI.
+Currently |pp| requires Python 3.8 or later.
 
 Dependencies
 ------------
 
-* Python 2.6, 2.7, 3.3 or later
+* Python 3.8 or later
 * lxml
 * Pillow
 * XlsxWriter (to use charting features)
