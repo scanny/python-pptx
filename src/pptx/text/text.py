@@ -333,13 +333,15 @@ class Font(object):
     def language_id(self) -> MSO_LANGUAGE_ID | None:
         """Get or set the language id of this |Font| instance.
 
-        The language id is a member of the :ref:`MsoLanguageId` enumeration. Assigning |None|
-        removes any language setting, the same behavior as assigning `MSO_LANGUAGE_ID.NONE`.
+        Return `MSO_LANGUAGE_ID.NONE` if the language tag is absent or has no matching
+        member of the :ref:`MsoLanguageId` enumeration. Assigning |None| removes any
+        language setting, the same behavior as assigning `MSO_LANGUAGE_ID.NONE`.
         """
-        lang = self._rPr.lang
-        if lang is None:
+        try:
+            lang = self._rPr.lang
+        except ValueError:
             return MSO_LANGUAGE_ID.NONE
-        return self._rPr.lang
+        return MSO_LANGUAGE_ID.NONE if lang is None else lang
 
     @language_id.setter
     def language_id(self, value: MSO_LANGUAGE_ID | None):

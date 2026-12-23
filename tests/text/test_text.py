@@ -493,6 +493,13 @@ class DescribeFont(object):
         font, expected_value = language_id_get_fixture
         assert font.language_id == expected_value
 
+    def it_preserves_an_unmapped_language_tag_when_reading_the_language_id(self):
+        rPr = element("a:rPr{lang=en-CN}")
+        font = Font(rPr)
+
+        assert font.language_id == MSO_LANGUAGE_ID.NONE
+        assert rPr.get("lang") == "en-CN"
+
     def it_can_change_its_language_id_setting(self, language_id_set_fixture):
         font, new_value, expected_xml = language_id_set_fixture
         font.language_id = new_value
