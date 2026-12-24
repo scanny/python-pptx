@@ -84,6 +84,15 @@ class DescribeCorePropertiesPart(object):
             (
                 "created",
                 "dcterms:created",
+                dt.datetime(
+                    2001, 2, 3, 4, 5, tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30))
+                ),
+                "2001-02-02T22:35:00Z",
+                ' xsi:type="dcterms:W3CDTF"',
+            ),
+            (
+                "created",
+                "dcterms:created",
                 dt.datetime(2001, 2, 3, 4, 5),
                 "2001-02-03T04:05:00Z",
                 ' xsi:type="dcterms:W3CDTF"',
