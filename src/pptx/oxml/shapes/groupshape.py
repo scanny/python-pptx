@@ -74,13 +74,15 @@ class CT_GroupShape(BaseShapeElement):
         self.insert_element_before(sp, "p:extLst")
         return sp
 
-    def add_grpSp(self) -> CT_GroupShape:
+    def add_grpSp(self, shape_id: int | None = None) -> CT_GroupShape:
         """Return `p:grpSp` element newly appended to this shape tree.
 
         The element contains no sub-shapes, is positioned at (0, 0), and has
-        width and height of zero.
+        width and height of zero. Use the first available ID unless the
+        caller has already reserved one.
         """
-        shape_id = self._next_shape_id
+        if shape_id is None:
+            shape_id = self._next_shape_id
         name = "Group %d" % (shape_id - 1,)
         grpSp = CT_GroupShape.new_grpSp(shape_id, name)
         self.insert_element_before(grpSp, "p:extLst")

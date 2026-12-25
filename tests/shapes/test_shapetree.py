@@ -347,6 +347,19 @@ class Describe_BaseGroupShapes(object):
         FreeformBuilder_new_.assert_called_once_with(shapes, start_x, start_y, x_scale, y_scale)
         assert builder is builder_
 
+    def it_reserves_group_ids_when_turbo_add_is_enabled(self):
+        shapes = SlideShapes(element("p:spTree/p:nvGrpSpPr/p:cNvPr{id=1}"), None)
+        shapes.turbo_add_enabled = True
+
+        first = shapes.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+        group = shapes.add_group_shape([first])
+        empty_group = shapes.add_group_shape()
+        last = shapes.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+
+        assert [first.shape_id, group.shape_id, empty_group.shape_id, last.shape_id] == [2, 3, 4, 5]
+        assert group.name == "Group 2"
+        assert group.shapes[0].shape_id == first.shape_id
+
     def it_can_add_a_group_shape(self, group_fixture):
         shapes, spTree, grpSp, group_shape_ = group_fixture
 

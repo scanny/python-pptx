@@ -284,7 +284,10 @@ class _BaseGroupShapes(_BaseShapes):
         a shape is added to it.
         """
         shapes = tuple(shapes)
-        grpSp = self._element.add_grpSp()
+        if self.turbo_add_enabled:
+            grpSp = self._element.add_grpSp(self._next_shape_id)
+        else:
+            grpSp = self._element.add_grpSp()
         for shape in shapes:
             grpSp.insert_element_before(
                 shape._element, "p:extLst"  # pyright: ignore[reportPrivateUsage]
