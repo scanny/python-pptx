@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 class CT_GroupShape(BaseShapeElement):
     """Used for shape tree (`p:spTree`) as well as the group shape (`p:grpSp`) elements."""
 
+    # Runtime state on the slide's root p:spTree. Never written to the XML.
+    cached_max_shape_id: int | None = None
+
     nvGrpSpPr: CT_GroupShapeNonVisual = OneAndOnlyOne(  # pyright: ignore[reportAssignmentType]
         "p:nvGrpSpPr"
     )
