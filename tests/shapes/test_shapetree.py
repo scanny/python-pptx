@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import io
+from zipfile import ZipFile
 
 import pytest
 
+from pptx import Presentation
 from pptx.chart.data import ChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE, MSO_CONNECTOR, PP_PLACEHOLDER, PROG_ID
@@ -253,9 +255,9 @@ class Describe_BaseShapes(object):
     @pytest.fixture(params=[(None, False), (42, True)])
     def turbo_fixture(self, request):
         cached_max_shape_id, expected_value = request.param
-        shapes = _BaseShapes(None, None)
-        if cached_max_shape_id:
-            shapes._cached_max_shape_id = cached_max_shape_id
+        spTree = element("p:spTree")
+        spTree.cached_max_shape_id = cached_max_shape_id
+        shapes = _BaseShapes(spTree, None)
         return shapes, expected_value
 
     @pytest.fixture(
@@ -346,6 +348,51 @@ class Describe_BaseGroupShapes(object):
 
         FreeformBuilder_new_.assert_called_once_with(shapes, start_x, start_y, x_scale, y_scale)
         assert builder is builder_
+
+    def it_keeps_shape_ids_unique_across_groups_and_slide_after_save(self):
+        prs = Presentation()
+        shapes = prs.slides.add_slide(prs.slide_layouts[6]).shapes
+        outer = shapes.add_group_shape()
+        inner = outer.shapes.add_group_shape()
+        shapes.turbo_add_enabled = True
+
+        for collection in (inner.shapes, shapes, outer.shapes, shapes[0].shapes, shapes):
+            collection.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+
+        stream = io.BytesIO()
+        prs.save(stream)
+        with ZipFile(stream) as package:
+            slide = parse_xml(package.read("ppt/slides/slide1.xml"))
+        assert sorted(map(int, slide.xpath(".//p:cNvPr/@id"))) == list(range(1, 9))
+        assert not SlideShapes(slide.cSld.spTree, None).turbo_add_enabled
+
+    def it_shares_turbo_state_only_within_the_same_shape_tree(self):
+        prs = Presentation()
+        first, second = [prs.slides.add_slide(prs.slide_layouts[6]).shapes for _ in range(2)]
+        group = first.add_group_shape().shapes
+        group.turbo_add_enabled = True
+        assert first.turbo_add_enabled
+        assert not second.turbo_add_enabled
+
+        first.turbo_add_enabled = False
+        assert not group.turbo_add_enabled
+        group.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+        first.turbo_add_enabled = True
+        assert group.add_group_shape().shape_id == 4
+        assert first.add_group_shape().shape_id == 5
+
+    def it_reserves_group_ids_when_turbo_add_is_enabled(self):
+        shapes = SlideShapes(element("p:spTree/p:nvGrpSpPr/p:cNvPr{id=1}"), None)
+        shapes.turbo_add_enabled = True
+
+        first = shapes.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+        group = shapes.add_group_shape([first])
+        empty_group = shapes.add_group_shape()
+        last = shapes.add_textbox(Emu(0), Emu(0), Emu(10), Emu(10))
+
+        assert [first.shape_id, group.shape_id, empty_group.shape_id, last.shape_id] == [2, 3, 4, 5]
+        assert group.name == "Group 2"
+        assert group.shapes[0].shape_id == first.shape_id
 
     def it_can_add_a_group_shape(self, group_fixture):
         shapes, spTree, grpSp, group_shape_ = group_fixture

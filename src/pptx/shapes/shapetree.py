@@ -83,7 +83,6 @@ class _BaseShapes(ParentedElementProxy):
     def __init__(self, spTree: CT_GroupShape, parent: ProvidesPart):
         super(_BaseShapes, self).__init__(spTree, parent)
         self._spTree = spTree
-        self._cached_max_shape_id = None
 
     def __getitem__(self, idx: int) -> BaseShape:
         """Return shape at `idx` in sequence, e.g. `shapes[2]`."""
@@ -153,17 +152,24 @@ class _BaseShapes(ParentedElementProxy):
         shapes, but because the search time rises with the square of the shape count, this option
         can be useful for optimizing generation of a slide composed of many shapes.
 
-        Shape-id collisions can occur (causing a repair error on load) if more than one |Slide|
-        object is used to interact with the same slide in the presentation. Note that the |Slides|
-        collection creates a new |Slide| object each time a slide is accessed (e.g. `slide =
-        prs.slides[0]`, so you must be careful to limit use to a single |Slide| object.
+        Turbo-add is shared by all shape collections on this slide, including nested groups.
+        If shape IDs are edited directly in the XML, re-enable turbo-add to refresh the cache.
         """
-        return self._cached_max_shape_id is not None
+        return self._shape_id_root.cached_max_shape_id is not None
 
     @turbo_add_enabled.setter
     def turbo_add_enabled(self, value: bool):
-        enable = bool(value)
-        self._cached_max_shape_id = self._spTree.max_shape_id if enable else None
+        root = self._shape_id_root
+        root.cached_max_shape_id = root.max_shape_id if value else None
+
+    @lazyproperty
+    def _shape_id_root(self) -> CT_GroupShape:
+        """Root shape tree shared by collections that allocate IDs in the same slide.
+
+        Keep a reference to the element so lxml retains its Python-side cache.
+        """
+        ancestors = self._spTree.iterancestors(qn("p:spTree"))
+        return cast("CT_GroupShape", next(ancestors, self._spTree))
 
     @staticmethod
     def _is_member_elm(shape_elm: ShapeElement) -> bool:
@@ -211,12 +217,12 @@ class _BaseShapes(ParentedElementProxy):
         The returned id is 1 greater than the maximum shape id used so far. In practice, the
         minimum id is 2 because the spTree element is always assigned id="1".
         """
-        # ---presence of cached-max-shape-id indicates turbo mode is on---
-        if self._cached_max_shape_id is not None:
-            self._cached_max_shape_id += 1
-            return self._cached_max_shape_id
+        root = self._shape_id_root
+        if root.cached_max_shape_id is not None:
+            root.cached_max_shape_id += 1
+            return root.cached_max_shape_id
 
-        return self._spTree.max_shape_id + 1
+        return root.max_shape_id + 1
 
     def _shape_factory(self, shape_elm: ShapeElement) -> BaseShape:
         """Return an instance of the appropriate shape proxy class for `shape_elm`."""
@@ -284,7 +290,10 @@ class _BaseGroupShapes(_BaseShapes):
         a shape is added to it.
         """
         shapes = tuple(shapes)
-        grpSp = self._element.add_grpSp()
+        if self.turbo_add_enabled:
+            grpSp = self._element.add_grpSp(self._next_shape_id)
+        else:
+            grpSp = self._element.add_grpSp()
         for shape in shapes:
             grpSp.insert_element_before(
                 shape._element, "p:extLst"  # pyright: ignore[reportPrivateUsage]

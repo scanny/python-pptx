@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 class CT_GroupShape(BaseShapeElement):
     """Used for shape tree (`p:spTree`) as well as the group shape (`p:grpSp`) elements."""
 
+    # Runtime state on the slide's root p:spTree. Never written to the XML.
+    cached_max_shape_id: int | None = None
+
     nvGrpSpPr: CT_GroupShapeNonVisual = OneAndOnlyOne(  # pyright: ignore[reportAssignmentType]
         "p:nvGrpSpPr"
     )
@@ -74,13 +77,15 @@ class CT_GroupShape(BaseShapeElement):
         self.insert_element_before(sp, "p:extLst")
         return sp
 
-    def add_grpSp(self) -> CT_GroupShape:
+    def add_grpSp(self, shape_id: int | None = None) -> CT_GroupShape:
         """Return `p:grpSp` element newly appended to this shape tree.
 
         The element contains no sub-shapes, is positioned at (0, 0), and has
-        width and height of zero.
+        width and height of zero. Use the first available ID unless the
+        caller has already reserved one.
         """
-        shape_id = self._next_shape_id
+        if shape_id is None:
+            shape_id = self._next_shape_id
         name = "Group %d" % (shape_id - 1,)
         grpSp = CT_GroupShape.new_grpSp(shape_id, name)
         self.insert_element_before(grpSp, "p:extLst")
@@ -242,11 +247,12 @@ class CT_GroupShape(BaseShapeElement):
         numbering. In practice, the minimum id is 2 because the spTree
         element itself is always assigned id="1".
         """
-        id_str_lst = self.xpath("//@id")
-        used_ids = [int(id_str) for id_str in id_str_lst if id_str.isdigit()]
-        for n in range(1, len(used_ids) + 2):
-            if n not in used_ids:
-                return n
+        # A dense run of IDs is common. Avoid rescanning the list for each candidate.
+        used_ids = {int(id_str) for id_str in self.xpath("//@id") if id_str.isdigit()}
+        candidate = 1
+        while candidate in used_ids:
+            candidate += 1
+        return candidate
 
 
 class CT_GroupShapeNonVisual(BaseShapeElement):
