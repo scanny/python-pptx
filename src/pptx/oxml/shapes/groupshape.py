@@ -242,11 +242,12 @@ class CT_GroupShape(BaseShapeElement):
         numbering. In practice, the minimum id is 2 because the spTree
         element itself is always assigned id="1".
         """
-        id_str_lst = self.xpath("//@id")
-        used_ids = [int(id_str) for id_str in id_str_lst if id_str.isdigit()]
-        for n in range(1, len(used_ids) + 2):
-            if n not in used_ids:
-                return n
+        # A dense run of IDs is common. Avoid rescanning the list for each candidate.
+        used_ids = {int(id_str) for id_str in self.xpath("//@id") if id_str.isdigit()}
+        candidate = 1
+        while candidate in used_ids:
+            candidate += 1
+        return candidate
 
 
 class CT_GroupShapeNonVisual(BaseShapeElement):

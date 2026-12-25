@@ -27,6 +27,22 @@ class DescribeCT_GroupShape(object):
         insert_element_before_.assert_called_once_with(spTree, graphicFrame_, "p:extLst")
         assert graphicFrame is graphicFrame_
 
+    @pytest.mark.parametrize(
+        ("ids", "expected"),
+        [
+            (["0", "1", "3", "1000000"], 2),
+            (["1", "2", "2", "4", "other"], 3),
+            (["1", "02", "3"], 4),
+            (["0", "other"], 1),
+        ],
+    )
+    def it_fills_the_first_id_gap_across_nested_groups(self, ids, expected):
+        children = ",".join("p:cNvPr{id=%s}" % id_ for id_ in ids)
+        spTree = element("p:spTree/(p:grpSp/(%s),p:grpSp)" % children)
+        nested = spTree.xpath("p:grpSp")[1]
+
+        assert nested.add_grpSp().shape_id == expected
+
     def it_can_add_a_grpSp_element(self, add_grpSp_fixture):
         spTree, expected_grpSp_xml, expected_xml = add_grpSp_fixture
 
