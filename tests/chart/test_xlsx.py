@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import io
+from zipfile import ZipFile
 
 import pytest
 from xlsxwriter import Workbook
@@ -47,11 +48,23 @@ class Describe_BaseWorkbookWriter(object):
         _populate_worksheet_.assert_called_once_with(workbook_writer, workbook_, worksheet_)
         assert xlsx_blob == b"xlsx-blob"
 
+    def it_writes_chart_labels_starting_with_equals_as_text(self):
+        chart_data = CategoryChartData()
+        chart_data.categories = ["=10", "Other"]
+        chart_data.add_series("=Target", (2, 3))
+
+        with ZipFile(io.BytesIO(chart_data.xlsx_blob)) as workbook:
+            strings = workbook.read("xl/sharedStrings.xml")
+            assert b"<t>=10</t>" in strings
+            assert b"<t>=Target</t>" in strings
+
     def it_can_open_a_worksheet_in_a_context(self, open_fixture):
         wb_writer, xlsx_file_, workbook_, worksheet_, Workbook_ = open_fixture
 
         with wb_writer._open_worksheet(xlsx_file_) as (workbook, worksheet):
-            Workbook_.assert_called_once_with(xlsx_file_, {"in_memory": True})
+            Workbook_.assert_called_once_with(
+                xlsx_file_, {"in_memory": True, "strings_to_formulas": False}
+            )
             workbook_.add_worksheet.assert_called_once_with()
             assert workbook is workbook_
             assert worksheet is worksheet_
