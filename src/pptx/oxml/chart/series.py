@@ -96,8 +96,8 @@ class CT_NumDataSource(BaseOxmlElement):
 
     def pt_v(self, idx):
         """
-        Return the Y value for data point *idx* in this cache, or None if no
-        value is present for that data point.
+        Return the Y value for data point *idx* in this cache, or None for a
+        missing point or an Excel error value.
         """
         results = self.xpath(".//c:pt[@idx=%d]" % idx)
         return results[0].value if results else None
@@ -249,6 +249,10 @@ class CT_StrVal_NumVal_Composite(BaseOxmlElement):
     @property
     def value(self):
         """
-        The float value of the text in the required ``<c:v>`` child.
+        The float value of the required ``<c:v>`` child, or None for an Excel
+        error such as ``#N/A`` or ``#REF!``.
         """
-        return float(self.v.text)
+        text = self.v.text
+        if text and text.startswith("#"):
+            return None
+        return float(text)
