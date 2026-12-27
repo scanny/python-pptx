@@ -144,6 +144,11 @@ class Describe_BaseCategorySeries(object):
             ("c:ser/c:val/c:numRef/c:numCache", ()),
             ("c:ser/c:val/c:numRef/c:numCache/c:ptCount{val=0}", ()),
             (
+                'c:ser/c:val/c:numRef/c:numCache/(c:ptCount{val=3},c:pt{idx=0}/c:v"1.1",'
+                'c:pt{idx=1}/c:v"#N/A",c:pt{idx=2}/c:v"3.3")',
+                (1.1, None, 3.3),
+            ),
+            (
                 'c:ser/c:val/c:numRef/c:numCache/(c:ptCount{val=1},c:pt{idx=0}/c:v"' '1.1")',
                 (1.1,),
             ),
@@ -429,6 +434,11 @@ class Describe_XySeries(object):
                 (1.1, None, 3.3),
             ),
             ("c:ser/c:val/c:numLit", ()),
+            (
+                'c:ser/c:yVal/c:numLit/(c:ptCount{val=2},c:pt{idx=0}/c:v"#REF!",'
+                'c:pt{idx=1}/c:v"0")',
+                (None, 0.0),
+            ),
             (
                 'c:ser/c:yVal/c:numLit/(c:ptCount{val=3},c:pt{idx=0}/c:v"1.1",c:pt{'
                 'idx=2}/c:v"3.3")',
