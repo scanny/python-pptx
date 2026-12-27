@@ -95,6 +95,7 @@ class DescribeFreeformBuilder(object):
         _add_freeform_sp_.assert_called_once_with(builder, origin_x, origin_y)
         _start_path_.assert_called_once_with(builder, sp)
         assert apply_operation_to_.call_args_list == calls
+        shapes_._recalculate_extents.assert_called_once_with()
         shapes_._shape_factory.assert_called_once_with(sp)
         assert shape is shape_
 
