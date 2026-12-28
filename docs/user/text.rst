@@ -174,6 +174,34 @@ this will not change color when the theme is changed::
 
     font.color.rgb = RGBColor(0xFF, 0x7F, 0x50)
 
+Choosing a paragraph default or a run size
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use ``paragraph.font.size`` to set the default size for runs in a paragraph.
+An explicit ``run.font.size`` takes precedence. Changing the paragraph default
+leaves that override in place::
+
+    p = text_frame.add_paragraph()
+    p.font.size = Pt(14)
+    first = p.add_run()
+    first.text = 'Total: '
+    amount = p.add_run()
+    amount.text = '$42'
+    amount.font.size = Pt(18)
+
+    p.font.size = Pt(16)  # only the first run follows this change
+    amount.font.size = None  # both runs now inherit the paragraph size
+
+Reading ``first.font.size`` returns ``None`` when the size is inherited. To
+set a size directly on all existing runs and leave the paragraph default
+for new runs unchanged, iterate over ``p.runs``::
+
+    for run in p.runs:
+        run.font.size = Pt(18)
+
+Adding a hyperlink
+~~~~~~~~~~~~~~~~~~
+
 A run can also be made into a hyperlink by providing a target URL::
 
     run.hyperlink.address = 'https://github.com/scanny/python-pptx'
