@@ -9,7 +9,7 @@ import pytest
 from pptx.dml.fill import FillFormat
 from pptx.enum.text import MSO_ANCHOR
 from pptx.oxml.ns import qn
-from pptx.oxml.table import CT_Table, CT_TableCell, TcRange
+from pptx.oxml.table import CT_Table, CT_TableCell, CT_TableGrid, TcRange
 from pptx.shapes.graphfrm import GraphicFrame
 from pptx.table import (
     Table,
@@ -622,14 +622,18 @@ class Describe_ColumnCollection(object):
         columns, expected_count = len_fixture
         assert len(columns) == expected_count
 
-    def it_can_iterate_over_the_columns_it_contains(self, iter_fixture):
+    def it_can_iterate_over_the_columns_it_contains(self, iter_fixture, request):
         columns, expected_gridCol_lst = iter_fixture
+        grid_cols = property_mock(
+            request, CT_TableGrid, "gridCol_lst", return_value=expected_gridCol_lst
+        )
         count = 0
         for idx, column in enumerate(columns):
             assert isinstance(column, _Column)
             assert column._gridCol is expected_gridCol_lst[idx]
             count += 1
         assert count == len(expected_gridCol_lst)
+        grid_cols.assert_called_once_with()
 
     def it_supports_indexed_access(self, getitem_fixture):
         columns, expected_gridCol_lst = getitem_fixture
@@ -752,14 +756,16 @@ class Describe_RowCollection(object):
         rows, expected_count = len_fixture
         assert len(rows) == expected_count
 
-    def it_can_iterate_over_the_rows_it_contains(self, iter_fixture):
+    def it_can_iterate_over_the_rows_it_contains(self, iter_fixture, request):
         rows, expected_tr_lst = iter_fixture
+        trs = property_mock(request, CT_Table, "tr_lst", return_value=expected_tr_lst)
         count = 0
         for idx, row in enumerate(rows):
             assert isinstance(row, _Row)
             assert row._tr is expected_tr_lst[idx]
             count += 1
         assert count == len(expected_tr_lst)
+        trs.assert_called_once_with()
 
     def it_supports_indexed_access(self, getitem_fixture):
         rows, expected_tr_lst = getitem_fixture
