@@ -162,6 +162,11 @@ class Describe_BaseCategorySeries(object):
                 '3.3",c:pt{idx=0}/c:v"1.1")',
                 (1.1, None, 3.3),
             ),
+            (
+                'c:ser/c:val/c:numLit/(c:ptCount{val=3},c:pt{idx=1}/c:v"4.2",'
+                'c:pt{idx=1}/c:v"8.4",c:pt{idx=5}/c:v"10")',
+                (None, 4.2, None),
+            ),
         ]
     )
     def values_get_fixture(self, request):
