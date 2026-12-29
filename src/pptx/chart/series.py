@@ -73,14 +73,8 @@ class _BaseCategorySeries(_BaseSeries):
         the order they appear on the chart.
         """
 
-        def iter_values():
-            val = self._element.val
-            if val is None:
-                return
-            for idx in range(val.ptCount_val):
-                yield val.pt_v(idx)
-
-        return tuple(iter_values())
+        val = self._element.val
+        return tuple(val.iter_values()) if val is not None else ()
 
 
 class _MarkerMixin(object):
@@ -181,8 +175,7 @@ class XySeries(_BaseSeries, _MarkerMixin):
         if yVal is None:
             return
 
-        for idx in range(yVal.ptCount_val):
-            yield yVal.pt_v(idx)
+        yield from yVal.iter_values()
 
     @lazyproperty
     def points(self):

@@ -94,6 +94,25 @@ class CT_NumDataSource(BaseOxmlElement):
         results = self.xpath(".//c:ptCount/@val")
         return int(results[0]) if results else 0
 
+    def iter_values(self):
+        """Yield cached values by index, with None for missing data points."""
+        count = self.ptCount_val
+        if not count:
+            return
+
+        # Cache order need not match chart order. Keep the first point at each
+        # index, as pt_v() does, without scanning every point for each lookup.
+        points = {}
+        for point in self.xpath(".//c:pt[@idx]"):
+            try:
+                idx = point.idx
+            except ValueError:
+                continue
+            points.setdefault(idx, point)
+
+        for idx in range(count):
+            yield points[idx].value if idx in points else None
+
     def pt_v(self, idx):
         """
         Return the Y value for data point *idx* in this cache, or None if no
