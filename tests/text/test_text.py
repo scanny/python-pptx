@@ -682,6 +682,20 @@ class Describe_Hyperlink(object):
     def it_has_None_for_address_when_no_hyperlink_is_present(self, hlink):
         assert hlink.address is None
 
+    @pytest.mark.parametrize("rel_id", [None, ""])
+    def it_handles_a_slide_action_without_a_relationship(self, hlink, rel_id):
+        click = hlink._rPr.get_or_add_hlinkClick()
+        click.set("action", "ppaction://hlinkshowjump?jump=nextslide")
+        if rel_id is not None:
+            click.rId = rel_id
+
+        assert hlink.address is None
+        hlink.part.target_ref.assert_not_called()
+
+        hlink.address = None
+        assert hlink._rPr.hlinkClick is None
+        hlink.part.drop_rel.assert_not_called()
+
     def it_can_set_the_target_url(self, hlink, rPr_with_hlinkClick_xml, url):
         hlink.address = url
         # verify -----------------------

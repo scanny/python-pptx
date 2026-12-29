@@ -438,9 +438,10 @@ class _Hyperlink(Subshape):
 
         Read/write. URL can be on http, https, mailto, or file scheme; others may work.
         """
-        if self._hlinkClick is None:
+        hlink = self._hlinkClick
+        if hlink is None or not hlink.rId:
             return None
-        return self.part.target_ref(self._hlinkClick.rId)
+        return self.part.target_ref(hlink.rId)
 
     @address.setter
     def address(self, url: str | None):
@@ -460,7 +461,8 @@ class _Hyperlink(Subshape):
 
     def _remove_hlinkClick(self):
         assert self._hlinkClick is not None
-        self.part.drop_rel(self._hlinkClick.rId)
+        if self._hlinkClick.rId:
+            self.part.drop_rel(self._hlinkClick.rId)
         self._rPr._remove_hlinkClick()  # pyright: ignore[reportPrivateUsage]
 
 
