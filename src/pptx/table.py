@@ -463,6 +463,10 @@ class _ColumnCollection(Subshape):
             raise IndexError(msg)
         return _Column(self._tbl.tblGrid.gridCol_lst[idx], self)
 
+    def __iter__(self) -> Iterator[_Column]:
+        """Generate columns without rebuilding the grid column list for each index."""
+        return (_Column(gridCol, self) for gridCol in self._tbl.tblGrid.gridCol_lst)
+
     def __len__(self):
         """Supports len() function (e.g. 'len(columns) == 1')."""
         return len(self._tbl.tblGrid.gridCol_lst)
@@ -486,6 +490,10 @@ class _RowCollection(Subshape):
             msg = "row index [%d] out of range" % idx
             raise IndexError(msg)
         return _Row(self._tbl.tr_lst[idx], self)
+
+    def __iter__(self) -> Iterator[_Row]:
+        """Generate rows without rebuilding the row list for each index."""
+        return (_Row(tr, self) for tr in self._tbl.tr_lst)
 
     def __len__(self):
         """Supports len() function (e.g. 'len(rows) == 1')."""
