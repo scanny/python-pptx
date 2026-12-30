@@ -73,26 +73,27 @@ Things to note:
 Opening a 'file-like' presentation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-|pp| can open a presentation from a so-called *file-like* object. It can also
-save to a file-like object. This can be handy when you want to get the source
-or target presentation over a network connection or from a database and don't
-want to (or aren't allowed to) fuss with interacting with the file system. In
-practice this means you can pass an open file or StringIO/BytesIO stream object
-to open or save a presentation like so::
+A PowerPoint file contains binary data. If you pass an open file to
+``Presentation()``, open it in binary mode::
 
-    f = open('foobar.pptx')
-    prs = Presentation(f)
-    f.close()
+    from pptx import Presentation
 
-    # or
+    with open('foobar.pptx', 'rb') as f:
+        prs = Presentation(f)
 
-    with open('foobar.pptx') as f:
-        source_stream = StringIO(f.read())
-    prs = Presentation(source_stream)
-    source_stream.close()
-    ...
-    target_stream = StringIO()
+You can also save a presentation in memory using ``io.BytesIO``. This is
+handy when you want to send it over a network or store it in a database::
+
+    from io import BytesIO
+
+    target_stream = BytesIO()
     prs.save(target_stream)
+    pptx_bytes = target_stream.getvalue()
+
+To open a presentation from those bytes, pass a new stream to
+``Presentation()``::
+
+    reopened = Presentation(BytesIO(pptx_bytes))
 
 
 Okay, so you've got a presentation open and are pretty sure you can save it
