@@ -190,6 +190,24 @@ read/write :attr:`._Cell.text` property can be the quickest way to set cell
 contents.
 
 
+Updating a value without losing its formatting
+---------------------------------------------
+
+Assigning to ``cell.text`` replaces all the paragraphs and runs in the cell.
+If you are filling in a template, put the value to replace in a run of its
+own and update that run instead. For example, suppose the cell contains
+the label ``Total:`` followed by a bold ``{amount}`` run::
+
+    for paragraph in cell.text_frame.paragraphs:
+        for run in paragraph.runs:
+            if run.text == "{amount}":
+                run.text = "$125"
+
+The amount stays bold and the label keeps its original formatting. This
+example matches a whole run. If the placeholder is split across runs or
+shares a run with the label, the cell is left unchanged.
+
+
 Merging cells
 -------------
 
